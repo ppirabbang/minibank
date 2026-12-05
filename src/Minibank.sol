@@ -38,6 +38,8 @@ contract MiniBank {
       emit Deposit_(msg.sender, msg.value);
     }
 
+    // onlyOwner modifier가 안 붙는 이유 : 붙이면 owner가 아닌 사람은 withdraw 함수를 호출 조차 할 수 없음, 즉 자기 장부가 아닌 사람은 인출을 못하는게 아니라 호출 조차 못하게 됨,
+    // 자기 장부는 balances[msg.sender]에서 걸러지는거임, alice가 호출하던 bob이 호출하던 자기 장부의 잔액만 인출할 수 있는거임
     function withdraw(uint256 amount) external whenNotPaused {
       if (balances[msg.sender] < amount) {
         revert Insufficient();
@@ -65,8 +67,13 @@ contract MiniBank {
       emit PausedSet(false);
     }
 
-    receive() external payable {
+    receive() external payable whenNotPaused {
       balances[msg.sender] += msg.value;
       emit Deposit(msg.sender, msg.value, address(this).balance);
     }
+
+    // bank.deposit{value: 1 ether}();
+    // 봉투: "deposit을 실행해라, 1 ETH 실음"  → deposit() 실행
+    // address(bank).call{value: 1 ether}("");
+    // 봉투: "1 ETH 실음" + 지시는 비어 있음("")  → receive() 실행
 }
